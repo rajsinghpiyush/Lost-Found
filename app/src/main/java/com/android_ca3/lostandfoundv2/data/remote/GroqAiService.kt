@@ -20,9 +20,13 @@ object GroqAiService {
     private const val GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
     const val DEFAULT_VISION_MODEL = "llama-3.2-11b-vision-preview"
 
+    // 👉 Paste your Groq API Key here (e.g. "gsk_...") if you want it hardcoded as default:
+    const val DEFAULT_API_KEY = ""
+
     fun getApiKey(context: Context): String {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        return prefs.getString(KEY_GROQ_API_KEY, "") ?: ""
+        val saved = prefs.getString(KEY_GROQ_API_KEY, "") ?: ""
+        return saved.ifBlank { DEFAULT_API_KEY }
     }
 
     fun saveApiKey(context: Context, apiKey: String) {
