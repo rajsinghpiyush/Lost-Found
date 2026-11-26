@@ -62,6 +62,7 @@ fun TimetableScreen(
     val userMessage by viewModel.userMessage.collectAsState()
 
     var showAddDialog by remember { mutableStateOf(false) }
+    var showImportDialog by remember { mutableStateOf(false) }
     var editingItem by remember { mutableStateOf<TimetableItem?>(null) }
     var deletingItem by remember { mutableStateOf<TimetableItem?>(null) }
 
@@ -125,6 +126,19 @@ fun TimetableScreen(
                     }
                 },
                 actions = {
+                    OutlinedButton(
+                        onClick = { showImportDialog = true },
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        border = BorderStroke(1.dp, BrandPinkDeep)
+                    ) {
+                        Icon(Icons.Default.UploadFile, contentDescription = null, tint = BrandPinkDeep, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Import", color = BrandPinkDeep, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+
+                    Spacer(modifier = Modifier.width(6.dp))
+
                     Button(
                         onClick = {
                             editingItem = null
@@ -333,11 +347,40 @@ fun TimetableScreen(
                         .padding(horizontal = 24.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    EmptyState(
-                        icon = Icons.Default.CalendarToday,
-                        title = "No Classes for ${dayOfWeekName(selectedDay)}",
-                        subtitle = "Add your subject schedule so Findly can remind you to take your bag, water bottle, books & keys when class ends!"
-                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        EmptyState(
+                            icon = Icons.Default.CalendarToday,
+                            title = "No Classes for ${dayOfWeekName(selectedDay)}",
+                            subtitle = "Add your subject schedule so Findly can remind you to take your bag, water bottle, books & keys when class ends!"
+                        )
+                        Spacer(modifier = Modifier.height(14.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            OutlinedButton(
+                                onClick = { showImportDialog = true },
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, BrandPinkDeep)
+                            ) {
+                                Icon(Icons.Default.UploadFile, contentDescription = null, tint = BrandPinkDeep, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Import PDF / Excel", color = BrandPinkDeep, fontWeight = FontWeight.Bold)
+                            }
+                            Button(
+                                onClick = {
+                                    editingItem = null
+                                    showAddDialog = true
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = BrandPinkDeep)
+                            ) {
+                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("+ Class", fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
                 }
             } else {
                 LazyColumn(
@@ -416,6 +459,16 @@ fun TimetableScreen(
                 TextButton(onClick = { deletingItem = null }) {
                     Text("Cancel")
                 }
+            }
+        )
+    }
+
+    // Import Dialog (PDF / Excel / CSV / Demo Data)
+    if (showImportDialog) {
+        ImportTimetableDialog(
+            onDismiss = { showImportDialog = false },
+            onImport = { items ->
+                viewModel.importBatchClasses(items)
             }
         )
     }

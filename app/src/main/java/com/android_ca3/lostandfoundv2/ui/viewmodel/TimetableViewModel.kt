@@ -112,6 +112,20 @@ class TimetableViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
+    fun importBatchClasses(items: List<TimetableItem>) {
+        if (currentUserId.isBlank() || items.isEmpty()) return
+        viewModelScope.launch {
+            _isLoading.value = true
+            var count = 0
+            for (item in items) {
+                repository.addOrUpdateClass(currentUserId, item.copy(userId = currentUserId))
+                    .onSuccess { count++ }
+            }
+            _isLoading.value = false
+            _userMessage.value = "Imported $count classes into timetable!"
+        }
+    }
+
     fun deleteClass(item: TimetableItem) {
         if (currentUserId.isBlank()) return
         viewModelScope.launch {
