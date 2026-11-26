@@ -41,11 +41,14 @@ import com.android_ca3.lostandfoundv2.ui.screens.drawer.RightDrawerUI
 import com.android_ca3.lostandfoundv2.ui.screens.home.HomeScreen
 import com.android_ca3.lostandfoundv2.ui.screens.post.CreatePostScreen
 import com.android_ca3.lostandfoundv2.ui.screens.profile.ProfileScreen
+import com.android_ca3.lostandfoundv2.ui.screens.timetable.TimetableScreen
 import com.android_ca3.lostandfoundv2.ui.viewmodel.AuthViewModel
 import com.android_ca3.lostandfoundv2.ui.viewmodel.ChatViewModel
 import com.android_ca3.lostandfoundv2.ui.viewmodel.CommentsViewModel
 import com.android_ca3.lostandfoundv2.ui.viewmodel.FeedViewModel
 import com.android_ca3.lostandfoundv2.ui.viewmodel.MessagesViewModel
+import com.android_ca3.lostandfoundv2.ui.viewmodel.TimetableViewModel
+import java.util.Calendar
 
 @Composable
 fun AppNavigator() {
@@ -59,11 +62,21 @@ fun AppNavigator() {
     var selectedPost by remember { mutableStateOf<LostFoundPost?>(null) }
 
     val context = LocalContext.current
+    val activity = context as? androidx.activity.ComponentActivity
+
+    LaunchedEffect(Unit) {
+        if (activity?.intent?.getStringExtra("OPEN_SCREEN") == "TIMETABLE") {
+            currentScreen = Screen.Timetable
+            activity.intent.removeExtra("OPEN_SCREEN")
+        }
+    }
 
     LaunchedEffect(currentUser?.uid) {
         chatDestination = null
         selectedPost = null
-        currentScreen = if (currentUser != null) Screen.Home else Screen.Login
+        if (currentScreen != Screen.Timetable) {
+            currentScreen = if (currentUser != null) Screen.Home else Screen.Login
+        }
         isDrawerOpen = false
     }
 
@@ -133,12 +146,23 @@ fun AppNavigator() {
                 val messagesViewModel: MessagesViewModel = viewModel(key = "messages_${user.uid}")
                 val chatViewModel: ChatViewModel = viewModel(key = "chat_${user.uid}")
                 val commentsViewModel: CommentsViewModel = viewModel(key = "comments_${user.uid}")
+                val timetableViewModel: TimetableViewModel = viewModel(key = "timetable_${user.uid}")
+
+                LaunchedEffect(user.uid) {
+                    timetableViewModel.initForUser(user.uid)
+                }
 
                 val posts by feedViewModel.posts.collectAsState()
                 val conversations by messagesViewModel.conversations.collectAsState()
                 val feedError by feedViewModel.feedError.collectAsState()
                 val isRefreshing by feedViewModel.isRefreshing.collectAsState()
                 val totalUnread = conversations.sumOf { it.unreadFor(user.uid) }
+
+                val timetable by timetableViewModel.timetable.collectAsState()
+                val todayDay = Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
+                val todayClasses = remember(timetable, todayDay) {
+                    timetable.filter { it.dayOfWeek == todayDay }
+                }
 
                 val myPosts = posts.filter { it.userId == user.uid }
                 val showBottomBar = currentScreen == Screen.Home ||
@@ -148,6 +172,10 @@ fun AppNavigator() {
                     Box(modifier = Modifier.weight(1f)) {
                         Crossfade(targetState = currentScreen, animationSpec = tween(260), label = "screens") { screen ->
                             when (screen) {
+                                Screen.Timetable -> TimetableScreen(
+                                    viewModel = timetableViewModel,
+                                    onBackClick = { currentScreen = Screen.Home }
+                                )
                                 Screen.Messages -> MessageScreen(
                                     viewModel = messagesViewModel,
                                     onBackClick = { currentScreen = Screen.Home },
@@ -194,6 +222,8 @@ fun AppNavigator() {
                                     myUid = user.uid,
                                     feedError = feedError,
                                     isRefreshing = isRefreshing,
+                                    todayClasses = todayClasses,
+                                    onOpenTimetable = { currentScreen = Screen.Timetable },
                                     onRefresh = { feedViewModel.refresh() },
                                     onUserMessageClick = { post ->
                                         messagesViewModel.startChatWith(
@@ -266,6 +296,7 @@ fun AppNavigator() {
                 user = currentUser,
                 onHomeClick = { isDrawerOpen = false; currentScreen = Screen.Home },
                 onProfileClick = { isDrawerOpen = false; currentScreen = Screen.Profile },
+                onTimetableClick = { isDrawerOpen = false; currentScreen = Screen.Timetable },
                 onLogoutClick = { isDrawerOpen = false; authViewModel.logout() }
             )
         }

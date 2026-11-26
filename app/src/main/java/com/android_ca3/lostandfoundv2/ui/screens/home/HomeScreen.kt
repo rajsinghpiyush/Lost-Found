@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import com.android_ca3.lostandfoundv2.R
 import com.android_ca3.lostandfoundv2.data.model.*
 import com.android_ca3.lostandfoundv2.ui.components.*
+import com.android_ca3.lostandfoundv2.ui.screens.timetable.TodayTimetableWidget
 
 // 9. HOME FEED (hero header, filter chips, modern cards)
 // ============================================================
@@ -43,6 +44,8 @@ fun HomeScreen(
     myUid: String,
     feedError: String?,
     isRefreshing: Boolean,
+    todayClasses: List<TimetableItem> = emptyList(),
+    onOpenTimetable: () -> Unit = {},
     onRefresh: () -> Unit,
     onUserMessageClick: (LostFoundPost) -> Unit,
     onLikeClick: (LostFoundPost) -> Unit,
@@ -181,6 +184,14 @@ fun HomeScreen(
                 contentPadding = PaddingValues(vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
+                item {
+                    TodayTimetableWidget(
+                        todayClasses = todayClasses,
+                        onOpenTimetable = onOpenTimetable,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                }
+
                 if (filteredPosts.isEmpty()) {
                     item {
                         EmptyState(

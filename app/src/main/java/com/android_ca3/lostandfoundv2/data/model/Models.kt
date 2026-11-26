@@ -69,7 +69,53 @@ data class ChatDestination(
     val otherUserName: String
 )
 
-enum class Screen { Login, SignUp, ForgotPassword, Home, Messages, Chat, CreatePost, Comments, Profile }
+enum class Screen { Login, SignUp, ForgotPassword, Home, Messages, Chat, CreatePost, Comments, Profile, Timetable }
+
+data class TimetableItem(
+    val id: String = "",
+    val userId: String = "",
+    val subject: String = "",
+    val classroom: String = "",
+    val dayOfWeek: Int = 2, // 1 = Sunday, 2 = Monday, ..., 7 = Saturday (Calendar.DAY_OF_WEEK)
+    val startHour: Int = 9,
+    val startMinute: Int = 0,
+    val endHour: Int = 10,
+    val endMinute: Int = 0,
+    val belongings: List<String> = listOf("Bag", "Bottle", "Books", "Keys"),
+    val notifyOnEnd: Boolean = true,   // Remind to collect items when class ends
+    val notifyOnStart: Boolean = true, // Remind before class starts
+    val isActive: Boolean = true,
+    @ServerTimestamp val createdAt: Timestamp? = null
+)
+
+fun formatClassTime(hour: Int, minute: Int): String {
+    val h = if (hour == 0 || hour == 12) 12 else hour % 12
+    val amPm = if (hour < 12) "AM" else "PM"
+    val m = minute.toString().padStart(2, '0')
+    return "$h:$m $amPm"
+}
+
+fun dayOfWeekName(day: Int): String = when (day) {
+    1 -> "Sunday"
+    2 -> "Monday"
+    3 -> "Tuesday"
+    4 -> "Wednesday"
+    5 -> "Thursday"
+    6 -> "Friday"
+    7 -> "Saturday"
+    else -> "Monday"
+}
+
+fun dayOfWeekShortName(day: Int): String = when (day) {
+    1 -> "Sun"
+    2 -> "Mon"
+    3 -> "Tue"
+    4 -> "Wed"
+    5 -> "Thu"
+    6 -> "Fri"
+    7 -> "Sat"
+    else -> "Mon"
+}
 
 fun statusColor(status: String): Color = when (status.lowercase()) {
     "lost" -> Color(0xFFEF4444)

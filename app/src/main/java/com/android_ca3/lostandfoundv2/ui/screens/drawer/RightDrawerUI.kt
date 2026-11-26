@@ -28,6 +28,7 @@ fun RightDrawerUI(
     user: UserData?,
     onHomeClick: () -> Unit,
     onProfileClick: () -> Unit,
+    onTimetableClick: () -> Unit,
     onLogoutClick: () -> Unit
 ) {
     Surface(
@@ -78,6 +79,7 @@ fun RightDrawerUI(
             Spacer(modifier = Modifier.height(20.dp))
 
             DrawerItem(icon = Icons.Default.Home, text = "Home", onClick = onHomeClick)
+            DrawerItem(icon = Icons.Default.Alarm, text = "Timetable & Reminders", onClick = onTimetableClick)
             DrawerItem(icon = Icons.Default.Person, text = "Profile", onClick = onProfileClick)
 
             Spacer(modifier = Modifier.weight(1f))
