@@ -4,6 +4,7 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -28,7 +29,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.android_ca3.lostandfoundv2.data.model.*
+import com.android_ca3.lostandfoundv2.data.remote.GroqAiService
 import com.android_ca3.lostandfoundv2.ui.components.*
 import com.android_ca3.lostandfoundv2.ui.viewmodel.FeedViewModel
 import com.android_ca3.lostandfoundv2.util.ImageEncodeResult
@@ -53,6 +56,9 @@ fun CreatePostScreen(
     var description by remember { mutableStateOf("") }
     var imageBase64 by remember { mutableStateOf("") }
     var isEncodingImage by remember { mutableStateOf(false) }
+    var isAnalyzingWithAi by remember { mutableStateOf(false) }
+    var showApiKeyDialog by remember { mutableStateOf(false) }
+    var apiKeyInput by remember { mutableStateOf("") }
     val isPosting by viewModel.isPosting.collectAsState()
 
     val context = LocalContext.current
@@ -191,6 +197,121 @@ fun CreatePostScreen(
                 }
             }
 
+            // ---- Groq Vision AI Auto-Fill Card ----
+            AnimatedVisibility(visible = imageBase64.isNotBlank()) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    color = BrandPinkDeep.copy(alpha = 0.08f),
+                    border = BorderStroke(1.dp, BrandPinkDeep.copy(alpha = 0.35f))
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(38.dp)
+                                    .clip(CircleShape)
+                                    .background(BrandPinkDeep),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Default.AutoAwesome,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        "Groq Vision AI",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    IconButton(
+                                        onClick = {
+                                            apiKeyInput = GroqAiService.getApiKey(context)
+                                            showApiKeyDialog = true
+                                        },
+                                        modifier = Modifier.size(20.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Default.VpnKey,
+                                            contentDescription = "Configure Key",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                    }
+                                }
+                                Text(
+                                    "Auto-generate title & details from photo",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        Button(
+                            onClick = {
+                                val currentKey = GroqAiService.getApiKey(context)
+                                if (currentKey.isBlank()) {
+                                    apiKeyInput = ""
+                                    showApiKeyDialog = true
+                                } else {
+                                    isAnalyzingWithAi = true
+                                    scope.launch {
+                                        GroqAiService.analyzeLostItemImage(context, imageBase64, status)
+                                            .onSuccess { generated ->
+                                                title = generated.title
+                                                description = generated.description
+                                                Toast.makeText(context, "✨ Title & description generated with AI!", Toast.LENGTH_SHORT).show()
+                                            }
+                                            .onFailure { err ->
+                                                if (err.message == "GROQ_API_KEY_REQUIRED" || err is IllegalArgumentException) {
+                                                    apiKeyInput = GroqAiService.getApiKey(context)
+                                                    showApiKeyDialog = true
+                                                } else {
+                                                    Toast.makeText(context, "AI analysis error: ${err.localizedMessage}", Toast.LENGTH_LONG).show()
+                                                }
+                                            }
+                                        isAnalyzingWithAi = false
+                                    }
+                                }
+                            },
+                            enabled = !isAnalyzingWithAi,
+                            colors = ButtonDefaults.buttonColors(containerColor = BrandPinkDeep),
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
+                            if (isAnalyzingWithAi) {
+                                CircularProgressIndicator(
+                                    color = Color.White,
+                                    strokeWidth = 2.dp,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Analyzing...", fontSize = 12.sp)
+                            } else {
+                                Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(14.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Auto-Fill", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+            }
+
             // ---- Fields ----
             OutlinedTextField(
                 value = title, onValueChange = { title = it },
@@ -241,6 +362,75 @@ fun CreatePostScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
         }
+    }
+
+    // Configure Groq API Key Dialog
+    if (showApiKeyDialog) {
+        AlertDialog(
+            onDismissRequest = { showApiKeyDialog = false },
+            icon = { Icon(Icons.Default.VpnKey, contentDescription = null, tint = BrandPinkDeep) },
+            title = { Text("Groq API Key", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        "Enter your Groq API key (starts with gsk_...) to enable Vision AI analysis for photos:",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        value = apiKeyInput,
+                        onValueChange = { apiKeyInput = it },
+                        placeholder = { Text("gsk_...") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        "Get a free API key at: console.groq.com/keys",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val key = apiKeyInput.trim()
+                        if (key.isNotBlank()) {
+                            GroqAiService.saveApiKey(context, key)
+                            showApiKeyDialog = false
+                            Toast.makeText(context, "API Key saved! Analyzing photo...", Toast.LENGTH_SHORT).show()
+                            if (imageBase64.isNotBlank()) {
+                                isAnalyzingWithAi = true
+                                scope.launch {
+                                    GroqAiService.analyzeLostItemImage(context, imageBase64, status)
+                                        .onSuccess { generated ->
+                                            title = generated.title
+                                            description = generated.description
+                                            Toast.makeText(context, "✨ Title & description generated!", Toast.LENGTH_SHORT).show()
+                                        }
+                                        .onFailure {
+                                            Toast.makeText(context, "Analysis failed: ${it.localizedMessage}", Toast.LENGTH_LONG).show()
+                                        }
+                                    isAnalyzingWithAi = false
+                                }
+                            }
+                        } else {
+                            Toast.makeText(context, "Please enter a valid key", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = BrandPinkDeep),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text("Save & Analyze")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showApiKeyDialog = false }) {
+                    Text("Cancel")
+                }
+            }
+        )
     }
 }
 
