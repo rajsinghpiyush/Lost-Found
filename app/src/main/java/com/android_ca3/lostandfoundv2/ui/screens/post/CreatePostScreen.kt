@@ -232,7 +232,7 @@ fun CreatePostScreen(
                             Column {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Text(
-                                        "Groq Vision AI",
+                                        "AI Vision Assistant",
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -364,31 +364,32 @@ fun CreatePostScreen(
         }
     }
 
-    // Configure Groq API Key Dialog
+    // Configure AI Vision API Key Dialog
     if (showApiKeyDialog) {
         AlertDialog(
             onDismissRequest = { showApiKeyDialog = false },
             icon = { Icon(Icons.Default.VpnKey, contentDescription = null, tint = BrandPinkDeep) },
-            title = { Text("Groq API Key", fontWeight = FontWeight.Bold) },
+            title = { Text("AI Vision API Key", fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
-                        "Enter your Groq API key (starts with gsk_...) to enable Vision AI analysis for photos:",
+                        "Paste your Google Gemini API key (starts with AIzaSy..., free) or Groq API key (starts with gsk_...):",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     OutlinedTextField(
                         value = apiKeyInput,
                         onValueChange = { apiKeyInput = it },
-                        placeholder = { Text("gsk_...") },
+                        placeholder = { Text("AIzaSy... or gsk_...") },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(
-                        "Get a free API key at: console.groq.com/keys",
+                        "✨ Get free Gemini key: aistudio.google.com/apikey",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Medium
                     )
                 }
             },
